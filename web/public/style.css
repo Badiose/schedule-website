@@ -1,0 +1,180 @@
+
+/* ---------- 1. Переменные (цвета темы) ---------- */
+:root {
+  --bg: #f6f7fb;        /* фон страницы */
+  --card: #fff;         /* фон контентной карточки */
+  --acc: #2563eb;       /* акцент: кнопки, ссылки */
+  --line: #e5e7eb;      /* рамки таблиц и полей */
+  --text: #111;         /* основной текст */
+  --muted: #6b7280;     /* приглушённый текст */
+  --danger: #dc2626;    /* ошибки */
+  --success: #16a34a;   /* успех */
+  --repl-bg: #fef9c3;   /* подсветка строки-замены */
+}
+
+/* ---------- 2. База (сброс + шрифт) ---------- */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ---------- 3. Блок container: центрирует контент ---------- */
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 12px 16px;
+}
+
+/* ---------- 4. Блок header: тёмная шапка ---------- */
+.header {
+  background: #111827;
+  color: #fff;
+}
+
+.header__inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header__logo {
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.header__link {
+  color: #fff;
+  text-decoration: none;
+  margin-left: 12px;
+}
+
+/* ---------- 5. Блок content: белая карточка ---------- */
+.content {
+  background: var(--card);
+  margin-top: 16px;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .06);
+}
+
+/* ---------- 6. Блок title: заголовок страницы ---------- */
+.title {
+  margin-top: 0;
+  font-size: 28px;
+}
+
+/* ---------- 7. Блок filters: строка фильтров ---------- */
+.filters {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+.filters__item {
+  display: grid;
+  gap: 4px;
+}
+
+.filters__control {
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  width: 100%;
+}
+
+/* ---------- 8. Блок button: синяя кнопка ---------- */
+.button {
+  background: var(--acc);
+  color: #fff;
+  border: 0;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* ---------- 9. Блок table: расписание ---------- */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+}
+
+.table__cell,
+.table__cell--head {
+  border: 1px solid var(--line);
+  padding: 8px;
+  text-align: left;
+}
+
+.table__cell--head {
+  font-weight: 700;
+  background: #f9fafb;
+}
+
+/* Время пары не переносим на две строки */
+.table__cell--time {
+  white-space: nowrap;
+}
+
+/* Модификатор строки с заменой */
+.table__row--replacement {
+  background: var(--repl-bg);
+}
+
+/* ---------- 10. Блок form: формы входа и админки ---------- */
+.form {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  max-width: 420px;
+}
+
+/* Модификатор: широкая сетка для админ-формы */
+.form--grid {
+  max-width: none;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+
+.form__field {
+  display: grid;
+  gap: 4px;
+}
+
+.form__control {
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  width: 100%;
+}
+
+/* ---------- 11. Блок note: пояснения и статусы ---------- */
+.note {
+  font-size: 13px;
+}
+
+.note--muted {
+  color: var(--muted);
+}
+
+.note--error {
+  color: var(--danger);
+}
+
+.note--success {
+  color: var(--success);
+}
+
+/* ---------- 12. Блок footer: подвал ---------- */
+.footer__text {
+  color: var(--muted);
+  text-align: center;
+  display: block;
+}

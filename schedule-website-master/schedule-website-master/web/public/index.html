@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Расписание колледжа</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="header">
+  <div class="container header__inner">
+    <a class="header__logo" href="index.html">Расписание</a>
+    <nav class="header__nav">
+      <a class="header__link" href="index.html">Расписание</a>
+      <a class="header__link" href="replacements.html">Замены</a>
+      <a class="header__link" href="admin.html">Админ</a>
+    </nav>
+  </div>
+</header>
+<main class="container content">
+  <h1 class="title">Расписание ЕЭТК МТО</h1>
+  <p class="note note--muted">Источник: <a href="https://eetk.ru/78-2/82-2/88-2/" target="_blank">eetk.ru/78-2/82-2/88-2/</a>.
+  Оригиналы PDF: 1 курс 21–26.09 <a href="https://disk.360.yandex.ru/i/Yjj4U3im3T85xw" target="_blank">открыть</a>,
+  2 курс <a href="https://disk.360.yandex.ru/i/z-lC3cCNKAHPKQ" target="_blank">открыть</a>,
+  3 курс <a href="https://disk.360.yandex.ru/i/CflM2yqjoEc97Q" target="_blank">открыть</a>,
+  4 курс <a href="https://disk.360.yandex.ru/i/CXmfI_cKJP8pvQ" target="_blank">открыть</a>.
+  Замены: <a href="https://disk.yandex.ru/d/qUI8d6iwSaKLYg" target="_blank">папка МТО</a>.</p>
+  <div class="filters">
+    <label class="filters__item">Курс:
+      <select class="filters__control" id="course">
+        <option value="1">1 курс</option>
+        <option value="2">2 курс</option>
+        <option value="3">3 курс</option>
+        <option value="4">4 курс</option>
+      </select>
+    </label>
+    <label class="filters__item">Группа: <select class="filters__control" id="group"></select></label>
+    <label class="filters__item">Дата: <input class="filters__control" type="date" id="date"></label>
+    <button class="button" id="show">Показать</button>
+  </div>
+  <p id="pdfLink"></p>
+  <p id="info"></p>
+  <table class="table">
+    <thead>
+      <tr class="table__row">
+        <th class="table__cell table__cell--head">№</th>
+        <th class="table__cell table__cell--head">Время</th>
+        <th class="table__cell table__cell--head">Предмет</th>
+        <th class="table__cell table__cell--head">Кабинет</th>
+        <th class="table__cell table__cell--head"></th>
+      </tr>
+    </thead>
+    <tbody id="rows"><tr class="table__row"><td class="table__cell" colspan="5">Загрузка...</td></tr></tbody>
+  </table>
+</main>
+<footer class="footer"><div class="container"><small class="footer__text">Расписание ЕЭТК МТО</small></div></footer>
+<script src="app.js"></script>
+</body>
+</html>

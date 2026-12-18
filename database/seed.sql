@@ -1,4 +1,5 @@
 USE college_schedule;
+SET NAMES utf8mb4;
 
 -- Источник: https://eetk.ru/78-2/82-2/88-2/ (МТО, дневное отделение)
 

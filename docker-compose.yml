@@ -12,10 +12,18 @@ services:
     environment:
       PMA_HOST: db
   web:
-    image: php:8.2-apache
+    build: ./web
     ports: ["8080:80"]
-    volumes: ["./web/public:/var/www/html"]
-    depends_on: [db]
+    volumes:
+      - "./web/public:/var/www/html"
+      - "./web/src:/var/www/src"
+    environment:
+      DB_HOST: db
+      DB_NAME: college_schedule
+      DB_USER: root
+      DB_PASS: root
+    depends_on:
+      - db
 
 volumes:
   db_data:

@@ -4,10 +4,14 @@ require __DIR__ . '/../../src/db.php';
 require __DIR__ . '/../../src/helpers.php';
 require __DIR__ . '/../../src/validation.php';
 
-function apiError(int $code, string $error, string $message): void
+function apiError(int $code, string $error, string $message = ''): void
 {
     http_response_code($code);
-    echo json_encode(['ok' => false, 'error' => $error, 'message' => $message], JSON_UNESCAPED_UNICODE);
+    $payload = ['ok' => false, 'error' => $error];
+    if ($message !== '') {
+        $payload['message'] = $message;
+    }
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -17,21 +21,21 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 if (!isAuth()) {
     apiError(401, 'unauthorized', 'Требуется авторизация.');
 }
-if (!can('manage_replacements')) {
+if (!hasRole('admin', 'dispatcher')) {
     apiError(403, 'forbidden', 'Недостаточно прав.');
 }
 
+// Токен может прийти в поле формы или в заголовке X-CSRF-Token.
 $token = $_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
-if (!csrf_valid(is_string($token) ? $token : null)) {
+if (!verifyCsrfToken(is_string($token) ? $token : null)) {
     apiError(403, 'csrf_failed', 'Сессия устарела. Обновите страницу.');
 }
 
-[$errors, $values] = validateReplacement($pdo, $_POST);
-if ($errors) {
-    apiError(422, 'validation_failed', implode(' ', $errors));
-}
-
 try {
+    [$errors, $values] = validateReplacement($pdo, $_POST);
+    if ($errors) {
+        apiError(422, 'validation_failed', implode(' ', $errors));
+    }
     saveReplacement($pdo, $values);
 } catch (PDOException $e) {
     error_log('Failed to save replacement: ' . $e->getMessage());

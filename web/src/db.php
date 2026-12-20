@@ -14,7 +14,7 @@ try {
     );
 } catch (PDOException $e) {
     // Подробности — только в серверный журнал, пользователю — нейтральное сообщение.
-    error_log('Database connection error: ' . $e->getMessage());
+    error_log($e->getMessage());
     http_response_code(500);
-    die('Ошибка сервера. Попробуйте позже.');
+    die('Сервис временно недоступен');
 }

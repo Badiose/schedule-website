@@ -1,22 +1,49 @@
 <?php
 // pages/login.php
+
+// Защита от брутфорса: счётчик и время блокировки в файле по IP + логину.
+function loginThrottleFile(string $login): string
+{
+    $key = sha1(($_SERVER['REMOTE_ADDR'] ?? 'unknown') . '|' . strtolower($login));
+    return sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'schedule_login_' . $key . '.json';
+}
+
+function loginThrottleRead(string $file): array
+{
+    $default = ['attempts' => 0, 'lock_until' => 0];
+    if (!is_file($file)) return $default;
+    $data = json_decode((string)@file_get_contents($file), true);
+    if (!is_array($data)) return $default;
+    return [
+        'attempts' => max(0, (int)($data['attempts'] ?? 0)),
+        'lock_until' => max(0, (int)($data['lock_until'] ?? 0)),
+    ];
+}
+
+function loginThrottleWrite(string $file, array $data): void
+{
+    @file_put_contents($file, json_encode($data), LOCK_EX);
+}
+
 $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!csrf_valid($_POST['csrf_token'] ?? null)) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
         abortRequest(403, 'Сессия устарела. Обновите страницу и попробуйте снова.');
     }
 
+    $login = trim((string)($_POST['login'] ?? ''));
+    $password = (string)($_POST['password'] ?? '');
     $now = time();
-    if (!empty($_SESSION['login_lock_until'])) {
-        if ($_SESSION['login_lock_until'] > $now) {
-            $err = 'Слишком много неудачных попыток. Повторите через 5 минут.';
-        } else {
-            unset($_SESSION['login_lock_until'], $_SESSION['login_attempts']);
+    $throttleFile = loginThrottleFile($login);
+    $throttle = loginThrottleRead($throttleFile);
+
+    if ($throttle['lock_until'] > $now) {
+        $err = 'Слишком много неудачных попыток. Повторите через 5 минут.';
+        error_log('Login blocked for "' . $login . '" from ' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+    } else {
+        if ($throttle['lock_until'] > 0) {
+            $throttle = ['attempts' => 0, 'lock_until' => 0];
         }
-    }
-    if ($err === '') {
-        $login = trim((string)($_POST['login'] ?? ''));
-        $password = (string)($_POST['password'] ?? '');
 
         if ($login === '' || $password === '') {
             $err = 'Введите логин и пароль.';
@@ -25,23 +52,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $st->execute([$login]);
             $u = $st->fetch();
             if ($u && password_verify($password, $u['password_hash'])) {
+                @unlink($throttleFile);
                 session_regenerate_id(true);
-                $_SESSION['user'] = $u['login'];
-                $_SESSION['user_role'] = $u['role'];
-                unset($_SESSION['login_attempts'], $_SESSION['login_lock_until'], $_SESSION['csrf_token']);
+                $_SESSION['user'] = [
+                    'id' => (int)$u['id'],
+                    'login' => (string)$u['login'],
+                    'role' => (string)$u['role'],
+                ];
+                unset($_SESSION['user_role'], $_SESSION['login_attempts'], $_SESSION['login_lock_until'], $_SESSION['csrf_token']);
                 header('Location: index.php?page=admin'); exit;
             }
 
             usleep(250000);
-            $_SESSION['login_attempts'] = ($_SESSION['login_attempts'] ?? 0) + 1;
-            error_log('Failed login for "' . $login . '" from ' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
-            if ($_SESSION['login_attempts'] >= 5) {
-                $_SESSION['login_lock_until'] = $now + 300;
-                $_SESSION['login_attempts'] = 0;
+            $throttle['attempts']++;
+            if ($throttle['attempts'] >= 5) {
+                $throttle['lock_until'] = $now + 300;
+                $throttle['attempts'] = 0;
                 $err = 'Слишком много неудачных попыток. Повторите через 5 минут.';
+                error_log('Login locked after 5 failed attempts for "' . $login . '" from ' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
             } else {
                 $err = 'Неверный логин или пароль.';
+                error_log('Failed login for "' . $login . '" from ' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
             }
+            loginThrottleWrite($throttleFile, $throttle);
         }
     }
 }

@@ -11,12 +11,12 @@ $rooms = $pdo->query("SELECT * FROM rooms")->fetchAll();
 $flash = null;
 $flashType = 'success';
 
-if (isset($_POST['delete'])) {
+if (($_POST['action'] ?? '') === 'delete') {
     requireRole('admin');
-    if (!csrf_valid($_POST['csrf_token'] ?? null)) {
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
         abortRequest(403, 'Сессия устарела. Обновите страницу.');
     }
-    $id = filter_var((string)$_POST['delete'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $id = filter_var((string)($_POST['id'] ?? ''), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     if ($id === false) {
         $flash = 'Некорректный идентификатор записи.';
         $flashType = 'error';
@@ -32,8 +32,8 @@ if (isset($_POST['delete'])) {
         }
     }
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    requirePermission('manage_replacements');
-    if (!csrf_valid($_POST['csrf_token'] ?? null)) {
+    requireRole('admin', 'dispatcher');
+    if (!verifyCsrfToken($_POST['csrf_token'] ?? null)) {
         abortRequest(403, 'Сессия устарела. Обновите страницу.');
     }
     [$errors, $values] = validateReplacement($pdo, $_POST);
@@ -157,7 +157,8 @@ $list = $pdo->query("SELECT r.id, r.date, g.name AS grp, r.lesson_num, s.name AS
                                         <?php if (can('delete_replacement')): ?>
                                         <form method="post" class="inline-flex">
                                             <?= csrf_field() ?>
-                                            <input type="hidden" name="delete" value="<?= (int)$r['id'] ?>">
+                                            <input type="hidden" name="action" value="delete">
+                                            <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                                             <button type="submit"
                                                     data-confirm="Запись о замене будет удалена. Это действие нельзя отменить."
                                                     data-confirm-title="Удалить замену"
@@ -208,7 +209,8 @@ $list = $pdo->query("SELECT r.id, r.date, g.name AS grp, r.lesson_num, s.name AS
                             <?php if (can('delete_replacement')): ?>
                             <form method="post" class="flex-1">
                                 <?= csrf_field() ?>
-                                <input type="hidden" name="delete" value="<?= (int)$r['id'] ?>">
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                                 <button type="submit"
                                         data-confirm="Запись о замене будет удалена. Это действие нельзя отменить."
                                         data-confirm-title="Удалить замену"

@@ -1,10 +1,10 @@
 <?php
 require __DIR__ . '/../../src/db.php';
-require __DIR__ . '/../../src/api.php';
+require __DIR__ . '/../../src/api_helpers.php';
 
 try {
-    jsonResponse(getDictionaryRows($pdo, 'bells'));
+    jsonSuccess(getDictionaryRows($pdo, 'bells'));
 } catch (Throwable $e) {
     error_log('API bells failed: ' . $e->getMessage());
-    jsonError('?? ??????? ???????? ?????????? ???????.', 500, 'db_error');
+    jsonError('Не удалось получить расписание звонков.', 500, 'db_error');
 }

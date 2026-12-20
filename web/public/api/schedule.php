@@ -2,7 +2,7 @@
 // api/schedule.php — JSON для клиентских интеграций.
 require __DIR__ . '/../../src/db.php';
 require __DIR__ . '/../../src/helpers.php';
-require __DIR__ . '/../../src/api.php';
+require __DIR__ . '/../../src/api_helpers.php';
 
 $groupId = filter_var($_GET['group_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if ($groupId === false || $groupId === null) {
@@ -25,8 +25,7 @@ try {
     $weekday = (int)date('N', strtotime($date)); // 1-7, где 7 — воскресенье
     $lessons = $weekday === 7 ? [] : array_values(getSchedule($pdo, $groupId, $weekday, $date));
 
-    jsonResponse([
-        'ok' => true,
+    jsonSuccess([
         'group_id' => $groupId,
         'date' => $date,
         'weekday' => $weekday,

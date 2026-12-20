@@ -1,5 +1,5 @@
 <?php
-// Shared JSON API helpers. Keep responses consistent across /api/* endpoints.
+// Shared JSON API helpers used by all /api/* endpoints.
 
 function jsonResponse(array $payload, int $status = 200): void
 {
@@ -11,11 +11,15 @@ function jsonResponse(array $payload, int $status = 200): void
 
 function jsonSuccess($data = null, int $status = 200): void
 {
-    $payload = ['ok' => true];
+    if (is_array($data) && array_is_list($data)) {
+        // Lists stay under data so JSON array shape is preserved.
+        jsonResponse(['ok' => true, 'data' => $data], $status);
+    }
     if (is_array($data)) {
-        // For list/object payloads keep backward-compatible top-level shape.
-        $payload = $data + $payload;
-    } elseif ($data !== null) {
+        jsonResponse(['ok' => true] + $data, $status);
+    }
+    $payload = ['ok' => true];
+    if ($data !== null) {
         $payload['data'] = $data;
     }
     jsonResponse($payload, $status);

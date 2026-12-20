@@ -1,11 +1,11 @@
 <?php
 require __DIR__ . '/../../src/db.php';
 require __DIR__ . '/../../src/helpers.php';
-require __DIR__ . '/../../src/api.php';
+require __DIR__ . '/../../src/api_helpers.php';
 
 $date = validateDate($_GET['date'] ?? null);
 if ($date === null) {
-    jsonError('???????????? ????. ??????????? ?????? ????-??-??.', 400, 'invalid_date');
+    jsonError('Некорректная дата. Используйте формат ГГГГ-ММ-ДД.', 400, 'invalid_date');
 }
 
 try {
@@ -17,8 +17,8 @@ try {
       JOIN rooms rm ON rm.id=r.room_id
       WHERE r.date=? ORDER BY g.name, r.lesson_num");
     $st->execute([$date]);
-    jsonResponse($st->fetchAll());
+    jsonSuccess($st->fetchAll());
 } catch (Throwable $e) {
     error_log('API replacements failed: ' . $e->getMessage());
-    jsonError('?? ??????? ???????? ??????.', 500, 'db_error');
+    jsonError('Не удалось получить замены.', 500, 'db_error');
 }

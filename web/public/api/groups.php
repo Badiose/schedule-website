@@ -1,10 +1,10 @@
 <?php
 require __DIR__ . '/../../src/db.php';
-require __DIR__ . '/../../src/api.php';
+require __DIR__ . '/../../src/api_helpers.php';
 
 try {
-    jsonResponse(getDictionaryRows($pdo, 'groups'));
+    jsonSuccess(getDictionaryRows($pdo, 'groups'));
 } catch (Throwable $e) {
     error_log('API groups failed: ' . $e->getMessage());
-    jsonError('?? ??????? ???????? ?????? ?????.', 500, 'db_error');
+    jsonError('Не удалось получить список групп.', 500, 'db_error');
 }

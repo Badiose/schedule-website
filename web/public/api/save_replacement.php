@@ -2,11 +2,9 @@
 require __DIR__ . '/../../src/db.php';
 require __DIR__ . '/../../src/helpers.php';
 require __DIR__ . '/../../src/validation.php';
-require __DIR__ . '/../../src/api.php';
+require __DIR__ . '/../../src/api_helpers.php';
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-    jsonError('Требуется POST-запрос.', 405, 'method_not_allowed');
-}
+apiRequireMethod('POST');
 if (!isAuth()) {
     jsonError('Требуется авторизация.', 401, 'unauthorized');
 }
@@ -31,4 +29,4 @@ try {
     jsonError('Не удалось сохранить замену.', 500, 'db_error');
 }
 
-jsonResponse(['ok' => true]);
+jsonSuccess();

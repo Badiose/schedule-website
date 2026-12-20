@@ -1,29 +1,57 @@
 services:
   db:
-    image: mysql:8
+    image: mysql:8.0.40
+    restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: college_schedule
-    ports: ["127.0.0.1:3306:3306"]
-    volumes: ["db_data:/var/lib/mysql"]
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_root_pass}
+      MYSQL_DATABASE: ${DB_NAME:-college_schedule}
+      MYSQL_USER: ${DB_USER:-schedule_user}
+      MYSQL_PASSWORD: ${DB_PASS:-change_user_pass}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   phpmyadmin:
-    image: phpmyadmin/phpmyadmin
-    ports: ["127.0.0.1:8081:80"]
+    image: phpmyadmin:5.2.1
+    profiles: ["dev"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:80"
     environment:
       PMA_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+
   web:
-    build: ./web
-    ports: ["8080:80"]
-    volumes:
-      - "./web/public:/var/www/html"
-      - "./web/src:/var/www/src"
+    image: php:8.2-apache
+    command: bash -c "docker-php-ext-install pdo pdo_mysql && apache2-foreground"
+    restart: unless-stopped
+    ports:
+      - "8080:80"
     environment:
       DB_HOST: db
-      DB_NAME: college_schedule
-      DB_USER: root
-      DB_PASS: root
+      DB_NAME: ${DB_NAME:-college_schedule}
+      DB_USER: ${DB_USER:-schedule_user}
+      DB_PASS: ${DB_PASS:-change_user_pass}
+      INIT_ADMIN_PASSWORD: ${INIT_ADMIN_PASSWORD:-}
+    volumes:
+      - ./web/public:/var/www/html
+      - ./web/src:/var/www/src
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@file_get_contents(\"http://localhost/index.php\") === false ? 1 : 0);'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 volumes:
   db_data:

@@ -65,21 +65,41 @@
 
             const el = document.createElement('div');
             el.className = 'toast-enter pointer-events-auto flex items-start gap-3 rounded-2xl border shadow-lg shadow-slate-200/60 p-4 ' + tone.wrap;
-            el.innerHTML = `
-                <div class="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${tone.icon}">
-                    ${type === 'error'
-                        ? '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9.303 3.376c-.866 1.5.217 3.374-1.948 3.374H4.645c-1.73 0-2.813-1.874-1.948-3.374L10.051 3.378c.866-1.5 3.032-1.5 3.898 0l7.354 12.748zM12 15.75h.007v.008H12v-.008z"/></svg>'
-                        : '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'}
-                </div>
-                <div class="min-w-0 flex-1">
-                    <p class="text-sm font-semibold text-slate-900">${tone.label}</p>
-                    <p class="text-sm text-slate-600 mt-0.5 break-words"></p>
-                </div>
-                <button type="button" class="shrink-0 text-slate-400 hover:text-slate-700 transition-colors" aria-label="Закрыть">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            `;
-            el.querySelectorAll('p')[1].textContent = message;
+            const icon = document.createElement('div');
+            icon.className = 'h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ' + tone.icon;
+            const iconSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            iconSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+            iconSvg.setAttribute('class', 'h-5 w-5');
+            iconSvg.setAttribute('viewBox', '0 0 24 24');
+            iconSvg.setAttribute('fill', 'none');
+            iconSvg.setAttribute('stroke', 'currentColor');
+            iconSvg.setAttribute('stroke-width', '1.8');
+            const iconPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            iconPath.setAttribute('stroke-linecap', 'round');
+            iconPath.setAttribute('stroke-linejoin', 'round');
+            iconPath.setAttribute('d', type === 'error'
+                ? 'M12 9v3.75m9.303 3.376c-.866 1.5.217 3.374-1.948 3.374H4.645c-1.73 0-2.813-1.874-1.948-3.374L10.051 3.378c.866-1.5 3.032-1.5 3.898 0l7.354 12.748zM12 15.75h.007v.008H12v-.008z'
+                : 'M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z');
+            iconSvg.appendChild(iconPath);
+            icon.appendChild(iconSvg);
+
+            const content = document.createElement('div');
+            content.className = 'min-w-0 flex-1';
+            const title = document.createElement('p');
+            title.className = 'text-sm font-semibold text-slate-900';
+            title.textContent = tone.label;
+            const body = document.createElement('p');
+            body.className = 'text-sm text-slate-600 mt-0.5 break-words';
+            body.textContent = message;
+            content.append(title, body);
+
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'shrink-0 text-slate-400 hover:text-slate-700 transition-colors';
+            closeBtn.setAttribute('aria-label', 'Закрыть');
+            closeBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
+
+            el.append(icon, content, closeBtn);
             const close = () => {
                 el.classList.remove('toast-enter');
                 el.classList.add('toast-leave');

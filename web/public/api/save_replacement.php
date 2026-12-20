@@ -1,45 +1,34 @@
 <?php
-header('Content-Type: application/json; charset=utf-8');
 require __DIR__ . '/../../src/db.php';
 require __DIR__ . '/../../src/helpers.php';
 require __DIR__ . '/../../src/validation.php';
+require __DIR__ . '/../../src/api.php';
 
-function apiError(int $code, string $error, string $message = ''): void
-{
-    http_response_code($code);
-    $payload = ['ok' => false, 'error' => $error];
-    if ($message !== '') {
-        $payload['message'] = $message;
-    }
-    echo json_encode($payload, JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    apiError(405, 'method_not_allowed', 'Требуется POST-запрос.');
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+    jsonError('Требуется POST-запрос.', 405, 'method_not_allowed');
 }
 if (!isAuth()) {
-    apiError(401, 'unauthorized', 'Требуется авторизация.');
+    jsonError('Требуется авторизация.', 401, 'unauthorized');
 }
 if (!hasRole('admin', 'dispatcher')) {
-    apiError(403, 'forbidden', 'Недостаточно прав.');
+    jsonError('Недостаточно прав.', 403, 'forbidden');
 }
 
 // Токен может прийти в поле формы или в заголовке X-CSRF-Token.
 $token = $_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
 if (!verifyCsrfToken(is_string($token) ? $token : null)) {
-    apiError(403, 'csrf_failed', 'Сессия устарела. Обновите страницу.');
+    jsonError('Сессия устарела. Обновите страницу.', 403, 'csrf_failed');
 }
 
 try {
     [$errors, $values] = validateReplacement($pdo, $_POST);
     if ($errors) {
-        apiError(422, 'validation_failed', implode(' ', $errors));
+        jsonError(implode(' ', $errors), 422, 'validation_failed');
     }
     saveReplacement($pdo, $values);
 } catch (PDOException $e) {
     error_log('Failed to save replacement: ' . $e->getMessage());
-    apiError(500, 'db_error', 'Не удалось сохранить замену.');
+    jsonError('Не удалось сохранить замену.', 500, 'db_error');
 }
 
-echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE);
+jsonResponse(['ok' => true]);

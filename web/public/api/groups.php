@@ -1,4 +1,10 @@
 <?php
-header('Content-Type: application/json; charset=utf-8');
 require __DIR__ . '/../../src/db.php';
-echo json_encode($pdo->query("SELECT id, name, course FROM groups_tbl ORDER BY course, name")->fetchAll(), JSON_UNESCAPED_UNICODE);
+require __DIR__ . '/../../src/api.php';
+
+try {
+    jsonResponse(getDictionaryRows($pdo, 'groups'));
+} catch (Throwable $e) {
+    error_log('API groups failed: ' . $e->getMessage());
+    jsonError('?? ??????? ???????? ?????? ?????.', 500, 'db_error');
+}

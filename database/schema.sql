@@ -62,7 +62,8 @@ CREATE TABLE IF NOT EXISTS lessons (
   FOREIGN KEY (subject_id) REFERENCES subjects(id),
   FOREIGN KEY (teacher_id) REFERENCES teachers(id),
   FOREIGN KEY (room_id) REFERENCES rooms(id),
-  UNIQUE KEY uq_lesson (group_id, weekday, lesson_num)
+  UNIQUE KEY uq_lesson (group_id, weekday, lesson_num),
+  INDEX idx_lessons_weekday_group (weekday, group_id)
 );
 
 -- Замены на конкретную дату (перекрывают lessons)
@@ -70,7 +71,7 @@ CREATE TABLE IF NOT EXISTS replacements (
   id INT AUTO_INCREMENT PRIMARY KEY,
   date DATE NOT NULL,
   group_id INT NOT NULL,
-  lesson_num TINYINT NOT NULL,
+  lesson_num TINYINT NOT NULL CHECK (lesson_num BETWEEN 1 AND 7),
   subject_id INT NOT NULL,
   teacher_id INT NOT NULL,
   room_id INT NOT NULL,
@@ -79,5 +80,6 @@ CREATE TABLE IF NOT EXISTS replacements (
   FOREIGN KEY (subject_id) REFERENCES subjects(id),
   FOREIGN KEY (teacher_id) REFERENCES teachers(id),
   FOREIGN KEY (room_id) REFERENCES rooms(id),
-  UNIQUE KEY uq_repl (date, group_id, lesson_num)
+  UNIQUE KEY uq_repl (date, group_id, lesson_num),
+  INDEX idx_replacements_date_group (date, group_id)
 );

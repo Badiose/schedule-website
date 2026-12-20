@@ -2,14 +2,48 @@
 // pages/login.php
 $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $st = $pdo->prepare("SELECT * FROM users WHERE login=?");
-    $st->execute([$_POST['login'] ?? '']);
-    $u = $st->fetch();
-    if ($u && password_verify($_POST['password'] ?? '', $u['password_hash'])) {
-        $_SESSION['user'] = $u['login'];
-        header('Location: index.php?page=admin'); exit;
+    if (!csrf_valid($_POST['csrf_token'] ?? null)) {
+        abortRequest(403, 'Сессия устарела. Обновите страницу и попробуйте снова.');
     }
-    $err = 'Неверный логин или пароль (для лабы создайте пользователя в БД)';
+
+    $now = time();
+    if (!empty($_SESSION['login_lock_until'])) {
+        if ($_SESSION['login_lock_until'] > $now) {
+            $err = 'Слишком много неудачных попыток. Повторите через 5 минут.';
+        } else {
+            unset($_SESSION['login_lock_until'], $_SESSION['login_attempts']);
+        }
+    }
+    if ($err === '') {
+        $login = trim((string)($_POST['login'] ?? ''));
+        $password = (string)($_POST['password'] ?? '');
+
+        if ($login === '' || $password === '') {
+            $err = 'Введите логин и пароль.';
+        } else {
+            $st = $pdo->prepare("SELECT * FROM users WHERE login=?");
+            $st->execute([$login]);
+            $u = $st->fetch();
+            if ($u && password_verify($password, $u['password_hash'])) {
+                session_regenerate_id(true);
+                $_SESSION['user'] = $u['login'];
+                $_SESSION['user_role'] = $u['role'];
+                unset($_SESSION['login_attempts'], $_SESSION['login_lock_until'], $_SESSION['csrf_token']);
+                header('Location: index.php?page=admin'); exit;
+            }
+
+            usleep(250000);
+            $_SESSION['login_attempts'] = ($_SESSION['login_attempts'] ?? 0) + 1;
+            error_log('Failed login for "' . $login . '" from ' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+            if ($_SESSION['login_attempts'] >= 5) {
+                $_SESSION['login_lock_until'] = $now + 300;
+                $_SESSION['login_attempts'] = 0;
+                $err = 'Слишком много неудачных попыток. Повторите через 5 минут.';
+            } else {
+                $err = 'Неверный логин или пароль.';
+            }
+        }
+    }
 }
 ?>
 
@@ -34,6 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
 
             <form method="post" class="space-y-4">
+                <?= csrf_field() ?>
                 <label class="block">
                     <span class="block text-sm font-medium text-slate-700 mb-1.5">Логин</span>
                     <div class="relative">

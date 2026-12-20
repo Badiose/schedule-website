@@ -1,6 +1,8 @@
 <?php
 // pages/admin.php
-requireAuth();
+requirePermission('view_admin');
+require_once __DIR__ . '/../../src/validation.php';
+
 $groups = $pdo->query("SELECT * FROM groups_tbl")->fetchAll();
 $subjects = $pdo->query("SELECT * FROM subjects")->fetchAll();
 $teachers = $pdo->query("SELECT * FROM teachers")->fetchAll();
@@ -9,18 +11,46 @@ $rooms = $pdo->query("SELECT * FROM rooms")->fetchAll();
 $flash = null;
 $flashType = 'success';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $st = $pdo->prepare("INSERT INTO replacements (date, group_id, lesson_num, subject_id, teacher_id, room_id, comment)
-      VALUES (?,?,?,?,?,?,?)
-      ON DUPLICATE KEY UPDATE subject_id=VALUES(subject_id), teacher_id=VALUES(teacher_id), room_id=VALUES(room_id), comment=VALUES(comment)");
-    $st->execute([$_POST['date'], $_POST['group_id'], $_POST['lesson_num'], $_POST['subject_id'], $_POST['teacher_id'], $_POST['room_id'], $_POST['comment']]);
-    $flash = 'Замена успешно сохранена.';
-    $flashType = 'success';
-}
-if (isset($_GET['delete'])) {
-    $pdo->prepare("DELETE FROM replacements WHERE id=?")->execute([(int)$_GET['delete']]);
-    $flash = 'Запись удалена.';
-    $flashType = 'success';
+if (isset($_POST['delete'])) {
+    requireRole('admin');
+    if (!csrf_valid($_POST['csrf_token'] ?? null)) {
+        abortRequest(403, 'Сессия устарела. Обновите страницу.');
+    }
+    $id = filter_var((string)$_POST['delete'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($id === false) {
+        $flash = 'Некорректный идентификатор записи.';
+        $flashType = 'error';
+    } else {
+        try {
+            $pdo->prepare("DELETE FROM replacements WHERE id=?")->execute([(int)$id]);
+            $flash = 'Запись удалена.';
+            $flashType = 'success';
+        } catch (PDOException $e) {
+            error_log('Failed to delete replacement: ' . $e->getMessage());
+            $flash = 'Не удалось удалить запись.';
+            $flashType = 'error';
+        }
+    }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requirePermission('manage_replacements');
+    if (!csrf_valid($_POST['csrf_token'] ?? null)) {
+        abortRequest(403, 'Сессия устарела. Обновите страницу.');
+    }
+    [$errors, $values] = validateReplacement($pdo, $_POST);
+    if ($errors) {
+        $flash = implode(' ', $errors);
+        $flashType = 'error';
+    } else {
+        try {
+            saveReplacement($pdo, $values);
+            $flash = 'Замена успешно сохранена.';
+            $flashType = 'success';
+        } catch (PDOException $e) {
+            error_log('Failed to save replacement: ' . $e->getMessage());
+            $flash = 'Не удалось сохранить замену.';
+            $flashType = 'error';
+        }
+    }
 }
 $list = $pdo->query("SELECT r.id, r.date, g.name AS grp, r.lesson_num, s.name AS subject, r.group_id, r.subject_id, r.teacher_id, r.room_id, r.comment
   FROM replacements r JOIN groups_tbl g ON g.id=r.group_id JOIN subjects s ON s.id=r.subject_id
@@ -124,14 +154,20 @@ $list = $pdo->query("SELECT r.id, r.date, g.name AS grp, r.lesson_num, s.name AS
                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
                                             Редактировать
                                         </button>
-                                        <a href="index.php?page=admin&delete=<?= $r['id'] ?>"
-                                           data-confirm="Запись о замене будет удалена. Это действие нельзя отменить."
-                                           data-confirm-title="Удалить замену"
-                                           data-confirm-ok="Удалить"
-                                           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-xs font-medium text-rose-700 hover:bg-rose-100 transition-colors">
+                                        <?php if (can('delete_replacement')): ?>
+                                        <form method="post" class="inline-flex">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="delete" value="<?= (int)$r['id'] ?>">
+                                            <button type="submit"
+                                                    data-confirm="Запись о замене будет удалена. Это действие нельзя отменить."
+                                                    data-confirm-title="Удалить замену"
+                                                    data-confirm-ok="Удалить"
+                                                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 text-xs font-medium text-rose-700 hover:bg-rose-100 transition-colors">
                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
                                             Удалить
-                                        </a>
+                                            </button>
+                                        </form>
+                                        <?php endif; ?>
                                     </div>
                                 </td>
                             </tr>
@@ -169,13 +205,19 @@ $list = $pdo->query("SELECT r.id, r.date, g.name AS grp, r.lesson_num, s.name AS
                                     data-comment="<?= e((string)$r['comment']) ?>">
                                 Редактировать
                             </button>
-                            <a href="index.php?page=admin&delete=<?= $r['id'] ?>"
-                               data-confirm="Запись о замене будет удалена. Это действие нельзя отменить."
-                               data-confirm-title="Удалить замену"
-                               data-confirm-ok="Удалить"
-                               class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-sm font-medium text-rose-700 hover:bg-rose-100 transition-colors">
-                                Удалить
-                            </a>
+                            <?php if (can('delete_replacement')): ?>
+                            <form method="post" class="flex-1">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="delete" value="<?= (int)$r['id'] ?>">
+                                <button type="submit"
+                                        data-confirm="Запись о замене будет удалена. Это действие нельзя отменить."
+                                        data-confirm-title="Удалить замену"
+                                        data-confirm-ok="Удалить"
+                                        class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-sm font-medium text-rose-700 hover:bg-rose-100 transition-colors">
+                                    Удалить
+                                </button>
+                            </form>
+                            <?php endif; ?>
                         </div>
                     </article>
                 <?php endforeach; ?>
@@ -211,6 +253,7 @@ $list = $pdo->query("SELECT r.id, r.date, g.name AS grp, r.lesson_num, s.name AS
             </div>
 
             <form method="post" class="p-5 sm:p-6">
+                <?= csrf_field() ?>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     <label class="block">
                         <span class="block text-sm font-medium text-slate-700 mb-1.5">Дата</span>

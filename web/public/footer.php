@@ -105,16 +105,16 @@
         if (status === 'deleted') showToast('Запись удалена.', 'success');
         if (status === 'error') showToast('Не удалось выполнить действие. Проверьте данные.', 'error');
 
-        // Confirm modal for delete links
+        // Confirm modal for delete forms (POST + CSRF)
         const confirmModal = document.getElementById('confirmModal');
         const confirmTitle = document.getElementById('confirmTitle');
         const confirmMessage = document.getElementById('confirmMessage');
         const confirmOkBtn = document.getElementById('confirmOkBtn');
         const confirmCancelBtn = document.getElementById('confirmCancelBtn');
-        let pendingConfirmHref = null;
+        let pendingForm = null;
 
         function openConfirm(options) {
-            pendingConfirmHref = options.href || null;
+            pendingForm = options.form || null;
             confirmTitle.textContent = options.title || 'Подтвердите действие';
             confirmMessage.textContent = options.message || 'Вы уверены, что хотите продолжить?';
             confirmOkBtn.textContent = options.okText || 'Удалить';
@@ -127,14 +127,14 @@
             confirmModal.classList.add('hidden');
             confirmModal.setAttribute('aria-hidden', 'true');
             document.body.classList.remove('overflow-hidden');
-            pendingConfirmHref = null;
+            pendingForm = null;
         }
 
         if (confirmModal) {
             confirmCancelBtn.addEventListener('click', closeConfirm);
             confirmModal.querySelectorAll('[data-confirm-cancel]').forEach((el) => el.addEventListener('click', closeConfirm));
             confirmOkBtn.addEventListener('click', function () {
-                if (pendingConfirmHref) window.location.href = pendingConfirmHref;
+                if (pendingForm) pendingForm.submit();
                 closeConfirm();
             });
             document.addEventListener('keydown', function (e) {
@@ -147,7 +147,7 @@
             if (!link) return;
             e.preventDefault();
             openConfirm({
-                href: link.getAttribute('href'),
+                form: link.closest('form'),
                 title: link.getAttribute('data-confirm-title') || 'Удалить запись',
                 message: link.getAttribute('data-confirm') || 'Вы уверены, что хотите удалить эту запись?',
                 okText: link.getAttribute('data-confirm-ok') || 'Удалить'

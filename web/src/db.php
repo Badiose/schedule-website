@@ -13,6 +13,8 @@ try {
         [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
     );
 } catch (PDOException $e) {
+    // Подробности — только в серверный журнал, пользователю — нейтральное сообщение.
+    error_log('Database connection error: ' . $e->getMessage());
     http_response_code(500);
-    die('Ошибка БД: ' . htmlspecialchars($e->getMessage()));
+    die('Ошибка сервера. Попробуйте позже.');
 }

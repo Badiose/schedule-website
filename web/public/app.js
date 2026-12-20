@@ -26,8 +26,11 @@ const DEMO_LESSONS = [
 ];
 let ALL_GROUPS = [];
 let demoMode = false;
-const BELLS = {1:'08:30\u201310:05',2:'10:15\u201311:50',3:'12:50\u201314:25',4:'14:35\u201316:10',5:'16:15\u201317:40',6:'',7:''};
+const BELLS = {1:'08:30\u201310:05',2:'10:15\u201311:50',3:'12:50\u201314:25',4:'14:35\u201316:10',5:'16:15\u201317:40',6:'17:45\u201319:10',7:'19:20\u201320:45'};
 function bellTime(n) { return BELLS[n] || ''; }
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
 
 dateEl.value = new URLSearchParams(location.search).get('date') || '2026-09-21';
 
@@ -35,7 +38,7 @@ function renderCourseGroups() {
   const c = parseInt(cSel.value, 10);
   const list = ALL_GROUPS.filter(g => parseInt(g.course, 10) === c);
   if (list.length) {
-    gSel.innerHTML = list.map(g => '<option value="' + g.id + '">' + g.name + '</option>').join('');
+    gSel.innerHTML = list.map(g => '<option value="' + escapeHtml(g.id) + '">' + escapeHtml(g.name) + '</option>').join('');
     gSel.disabled = false;
   } else {
     gSel.innerHTML = '<option value="">-- \u0433\u0440\u0443\u043f\u043f\u044b \u0432 PDF --</option>';
@@ -43,7 +46,7 @@ function renderCourseGroups() {
   }
   const wk = weekKey(dateEl.value || '2026-09-21');
   const url = (PDFS[wk] && PDFS[wk][c]) || '#';
-  pdfLink.innerHTML = '\u041a\u0443\u0440\u0441 ' + c + ', \u043d\u0435\u0434\u0435\u043b\u044f ' + wk + ': <a href="' + url + '" target="_blank">\u043e\u0442\u043a\u0440\u044b\u0442\u044c PDF-\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b \u0415\u042d\u0422\u041a</a>';
+  pdfLink.innerHTML = escapeHtml('\u041a\u0443\u0440\u0441 ' + c + ', \u043d\u0435\u0434\u0435\u043b\u044f ' + wk) + ': <a href="' + escapeHtml(url) + '" target="_blank">' + escapeHtml('\u043e\u0442\u043a\u0440\u044b\u0442\u044c PDF-\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b \u0415\u042d\u0422\u041a') + '</a>';
 }
 
 async function loadGroups() {
@@ -85,10 +88,11 @@ async function load() {
 function render(date, weekday, lessons, isDemo) {
   const days = {1:'\u041f\u043d',2:'\u0412\u0442',3:'\u0421\u0440',4:'\u0427\u0442',5:'\u041f\u0442',6:'\u0421\u0431',7:'\u0412\u0441'};
   const n = lessons.filter(l=>l.is_replacement).length;
-  info.innerHTML = date + ' (' + (days[weekday]||'') + '), \u0437\u0430\u043c\u0435\u043d: ' + n +
+  info.innerHTML = escapeHtml(date) + ' (' + escapeHtml(days[weekday]||'') + '), \u0437\u0430\u043c\u0435\u043d: ' + n +
     (isDemo ? ' · <b>\u0434\u0435\u043c\u043e-\u0440\u0435\u0436\u0438\u043c \u0431\u0435\u0437 \u0441\u0435\u0440\u0432\u0435\u0440\u0430</b>.' : '');
+  // Все текстовые поля, пришедшие из API, экранируются перед вставкой в innerHTML.
   rows.innerHTML = lessons.length ? lessons.map((l,i) =>
-    '<tr class="table__row' + (l.is_replacement?' table__row--replacement':'') + '"><td class="table__cell">' + l.lesson_num + '</td><td class="table__cell table__cell--time">' + bellTime(l.lesson_num) + '</td><td class="table__cell">' + l.subject + '</td><td class="table__cell">' + l.room + '</td><td class="table__cell">' + (l.is_replacement?'\u0437\u0430\u043c\u0435\u043d\u0430':'') + '</td></tr>'
+    '<tr class="table__row' + (l.is_replacement?' table__row--replacement':'') + '"><td class="table__cell">' + escapeHtml(l.lesson_num) + '</td><td class="table__cell table__cell--time">' + escapeHtml(bellTime(l.lesson_num)) + '</td><td class="table__cell">' + escapeHtml(l.subject) + '</td><td class="table__cell">' + escapeHtml(l.room) + '</td><td class="table__cell">' + (l.is_replacement?'\u0437\u0430\u043c\u0435\u043d\u0430':'') + '</td></tr>'
   ).join('') : '<tr class="table__row"><td class="table__cell" colspan="5">\u041f\u0430\u0440 \u043d\u0435\u0442</td></tr>';
 }
 

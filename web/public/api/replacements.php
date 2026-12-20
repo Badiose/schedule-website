@@ -1,7 +1,15 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
 require __DIR__ . '/../../src/db.php';
-$date = $_GET['date'] ?? date('Y-m-d');
+require __DIR__ . '/../../src/helpers.php';
+
+$date = validateDate($_GET['date'] ?? null);
+if ($date === null) {
+    http_response_code(400);
+    echo json_encode(['error' => 'invalid date'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 $st = $pdo->prepare("SELECT g.name AS grp, r.lesson_num, s.name AS subject, t.short_name AS teacher, rm.name AS room, r.comment
   FROM replacements r
   JOIN groups_tbl g ON g.id=r.group_id JOIN subjects s ON s.id=r.subject_id

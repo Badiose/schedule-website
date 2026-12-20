@@ -4,10 +4,10 @@ function validateReplacement(PDO $pdo, array $in): array
 {
     $errors = [];
 
-    $date = trim((string)($in['date'] ?? ''));
-    $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
-    if (!$parsed || $parsed->format('Y-m-d') !== $date) {
+    $date = validateDate(isset($in['date']) ? (string)$in['date'] : null);
+    if ($date === null) {
         $errors[] = 'Укажите корректную дату в формате ГГГГ-ММ-ДД.';
+        $date = '';
     }
 
     $lessonNum = filter_var((string)($in['lesson_num'] ?? ''), FILTER_VALIDATE_INT,
@@ -17,8 +17,9 @@ function validateReplacement(PDO $pdo, array $in): array
     }
 
     $comment = trim((string)($in['comment'] ?? ''));
-    if (strlen($comment) > 255) {
-        $errors[] = 'Комментарий слишком длинный (не более 255 символов).';
+    $commentLength = function_exists('mb_strlen') ? mb_strlen($comment, 'UTF-8') : strlen($comment);
+    if ($commentLength > 500) {
+        $errors[] = 'Комментарий слишком длинный (не более 500 символов).';
     }
 
     $values = [

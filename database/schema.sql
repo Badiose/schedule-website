@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS replacements (
   subject_id INT NOT NULL,
   teacher_id INT NOT NULL,
   room_id INT NOT NULL,
-  comment VARCHAR(255) DEFAULT '',
+  comment VARCHAR(500) DEFAULT '',
   FOREIGN KEY (group_id) REFERENCES groups_tbl(id) ON DELETE CASCADE,
   FOREIGN KEY (subject_id) REFERENCES subjects(id),
   FOREIGN KEY (teacher_id) REFERENCES teachers(id),

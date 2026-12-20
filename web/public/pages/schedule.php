@@ -1,11 +1,17 @@
 <?php
 // pages/schedule.php
 $groups = $pdo->query("SELECT * FROM groups_tbl ORDER BY name")->fetchAll();
-$groupId = (int)($_GET['group_id'] ?? $groups[0]['id'] ?? 0);
-$date = $_GET['date'] ?? date('Y-m-d');
-$weekday = (int)date('N', strtotime($date)); // 1-7
-if ($weekday === 7) $weekday = 1;
-$schedule = $groupId ? getSchedule($pdo, $groupId, $weekday, $date) : [];
+
+$groupIdRaw = $_GET['group_id'] ?? ($groups[0]['id'] ?? 0);
+$groupId = filter_var($groupIdRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$groupId = $groupId === false ? 0 : (int)$groupId;
+$validGroupIds = array_map('intval', array_column($groups, 'id'));
+if (!in_array($groupId, $validGroupIds, true)) $groupId = 0;
+
+// Некорректная дата отклоняется — используется сегодняшний день.
+$date = validateDate($_GET['date'] ?? null) ?? date('Y-m-d');
+$weekday = (int)date('N', strtotime($date)); // 1-7, где 7 — воскресенье
+$schedule = ($groupId && $weekday !== 7) ? getSchedule($pdo, $groupId, $weekday, $date) : [];
 
 $isToday = ($date === date('Y-m-d'));
 $groupName = '';

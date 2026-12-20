@@ -17,6 +17,21 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 
 function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 
+// Строгая проверка даты ГГГГ-ММ-ДД. Возвращает исходную строку или null.
+function validateDate(?string $date): ?string
+{
+    if ($date === null) return null;
+    $date = trim($date);
+    if ($date === '') return null;
+
+    $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+    $errors = DateTimeImmutable::getLastErrors();
+    if (!$parsed) return null;
+    if (is_array($errors) && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) return null;
+
+    return $parsed->format('Y-m-d') === $date ? $date : null;
+}
+
 // --- CSRF ---------------------------------------------------------------
 function generateCsrfToken(): string
 {
@@ -137,13 +152,21 @@ function requireAuth()
 
 function weekdayName(int $d): string
 {
-    return [1=>'Понедельник',2=>'Вторник',3=>'Среда',4=>'Четверг',5=>'Пятница',6=>'Суббота'][$d] ?? '';
+    return [1=>'Понедельник',2=>'Вторник',3=>'Среда',4=>'Четверг',5=>'Пятница',6=>'Суббота',7=>'Воскресенье'][$d] ?? '';
 }
 
-// Время пар для колледжа (таблица bells в БД, дублирование в app.js для демо-режима)
+// Время пар для колледжа (дублирует таблицу bells; 6–7 пары добавлены для полного расписания).
 function bellTime(int $n): string
 {
-    return [1=>'08:30-10:05',2=>'10:15-11:50',3=>'12:50-14:25',4=>'14:35-16:10',5=>'16:15-17:40'][$n] ?? '';
+    return [
+        1 => '08:30-10:05',
+        2 => '10:15-11:50',
+        3 => '12:50-14:25',
+        4 => '14:35-16:10',
+        5 => '16:15-17:40',
+        6 => '17:45-19:10',
+        7 => '19:20-20:45',
+    ][$n] ?? '';
 }
 
 // Расписание группы на день недели с учётом замен на дату (если $date передан)
